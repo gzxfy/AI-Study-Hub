@@ -29,7 +29,7 @@ def home():
 
 
 
-#inspired and made with the help of ChatGPT
+# Search route for the signed-in user's notes and topics
 @main_bp.route('/search')
 @csrf.exempt  # Exempt the search route from CSRF protection
 @login_required  # Ensure the user is logged in before accessing the search route
