@@ -4,6 +4,7 @@ from backend import db
 from datetime import datetime
 from backend.services.ai_service import review_quiz_question_with_AI
 from backend.utils.validation_helpers import validate_quiz_difficulty
+from .webhook_service import send_quiz_completed
 
 def normalize_answer(answer):
     """Normalize answer whitespace and case before quiz comparison."""
@@ -122,7 +123,10 @@ def submit_quiz_answer(user_id, quiz_attempt_id, flashcard_id, user_answer, time
     if quiz_attempt.question_index >= total_questions:
         quiz_attempt.status = 'completed'
         quiz_attempt.finished_at = datetime.utcnow()
-    db.session.commit()
+    db.session.commit() # Commit all changes related to the quiz attempt and question attempts
+    if quiz_attempt.status == 'completed':
+
+        send_quiz_completed(quiz_attempt)
 
     return {
         "quiz_attempt_id": quiz_attempt.id,
@@ -142,11 +146,15 @@ def finish_quiz(user_id, quiz_attempt_id):
     total_questions = len(quiz_attempt.question_order or [])
     total_answered = len(quiz_attempts)
     total_correct = sum(1 for a in quiz_attempts if a.is_correct)
-    quiz_attempt.score = compute_score_percentage(total_correct, total_questions)
 
-    quiz_attempt.status = 'completed'
-    quiz_attempt.finished_at = datetime.utcnow()
-    db.session.commit()
+    already_completed = quiz_attempt.status == 'completed'
+
+    if not already_completed:
+        quiz_attempt.score = compute_score_percentage(total_correct, total_questions)
+        quiz_attempt.status = 'completed'
+        quiz_attempt.finished_at = datetime.utcnow()
+        db.session.commit()
+        send_quiz_completed(quiz_attempt)
 
     return {
         "quiz_attempt_id": quiz_attempt.id,

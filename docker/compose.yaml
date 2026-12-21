@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: studyhub_dev
       POSTGRES_DB: studyhub_db
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${STUDYHUB_DB_PORT:-5433}:5432"
     volumes:
       - studyhub_postgres18:/var/lib/postgresql
     healthcheck:
@@ -24,6 +24,8 @@ services:
       DATABASE_URL: postgresql+psycopg://studyhub:studyhub_dev@db:5432/studyhub_db
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       SECRET_KEY: ${SECRET_KEY:-}
+      WEBHOOK_SERVICE_URL: ${DOCKER_WEBHOOK_SERVICE_URL:-http://host.docker.internal:8001/events}
+      WEBHOOK_INGEST_API_KEY: ${WEBHOOK_INGEST_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

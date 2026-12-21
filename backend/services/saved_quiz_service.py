@@ -1,7 +1,7 @@
-"""Manage attempts for quizzes whose questions are stored in quiz_questions."""
-
-from collections import defaultdict
+from datetime import timezone
+from .webhook_service import send_quiz_completed
 from datetime import datetime, timezone
+from collections import defaultdict
 
 from sqlalchemy import or_
 
@@ -153,6 +153,7 @@ def submit_saved_quiz_answer(user_id, attempt_id, question_id, user_answer):
         is_correct=normalize_answer(user_answer) == normalize_answer(question.correct_answer),
     ))
     attempt.question_index += 1
+    just_completed = False
     if attempt.question_index == len(attempt.question_order):
         db.session.flush()
         correct_count = QuizQuestionAttempt.query.filter_by(
@@ -161,7 +162,10 @@ def submit_saved_quiz_answer(user_id, attempt_id, question_id, user_answer):
         attempt.score = compute_score_percentage(correct_count, len(attempt.question_order))
         attempt.status = "completed"
         attempt.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        just_completed = True
 
     state = _attempt_state(attempt)
     db.session.commit()
+    if just_completed:
+        send_quiz_completed(attempt)
     return state
