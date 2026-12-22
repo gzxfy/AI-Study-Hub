@@ -75,3 +75,10 @@ def client(test_app):
 @pytest.fixture
 def runner(test_app):
     return test_app.test_cli_runner()
+
+@pytest.fixture(autouse=True)
+def no_real_webhooks(monkeypatch):
+    sent = []
+    monkeypatch.setattr("backend.services.quiz_service.send_quiz_completed", sent.append)
+    monkeypatch.setattr("backend.services.saved_quiz_service.send_quiz_completed", sent.append)
+    return sent          # a test can check what would have been sent
