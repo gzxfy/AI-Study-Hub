@@ -9,7 +9,7 @@ from backend.services import assistant_service
 
 ai_assistant_bp = Blueprint("ai_assistant", __name__)
 
-
+# Helper functions for API responses and validation
 def api_json(data, status=200):
     response = jsonify(data)
     response.headers["Cache-Control"] = "no-store"
